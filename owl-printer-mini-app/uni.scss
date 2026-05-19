@@ -1,0 +1,127 @@
+/* 颜色变量 */
+$uni-color-primary: #007aff;
+$uni-color-success: #4cd964;
+$uni-color-warning: #f0ad4e;
+$uni-color-error: #dd524d;
+
+/* 文字基本颜色 */
+$uni-text-color:#333;
+$uni-text-color-inverse:#fff;
+$uni-text-color-grey:#999;
+$uni-text-color-placeholder: #808080;
+$uni-text-color-disable:#c0c0c0;
+
+/* 背景颜色 */
+$uni-bg-color:#ffffff;
+$uni-bg-color-grey:#f8f8f8;
+$uni-bg-color-hover:#f1f1f1;
+$uni-bg-color-mask:rgba(0, 0, 0, 0.4);
+
+/* 边框颜色 */
+$uni-border-color:#c8c7cc;
+
+/* 文字尺寸 */
+$uni-font-size-sm:12px;
+$uni-font-size-base:14px;
+$uni-font-size-lg:16px;
+
+/* 图片尺寸 */
+$uni-img-size-sm:20px;
+$uni-img-size-base:26px;
+$uni-img-size-lg:40px;
+
+/* Border Radius */
+$uni-border-radius-sm: 2px;
+$uni-border-radius-base: 3px;
+$uni-border-radius-lg: 6px;
+$uni-border-radius-circle: 50%;
+
+/* 水平间距 */
+$uni-spacing-row-sm: 5px;
+$uni-spacing-row-base: 10px;
+$uni-spacing-row-lg: 15px;
+
+/* 垂直间距 */
+$uni-spacing-col-sm: 4px;
+$uni-spacing-col-base: 8px;
+$uni-spacing-col-lg: 12px;
+
+/* 透明度 */
+$uni-opacity-disabled: 0.3;
+
+/* 文章场景相关 */
+$uni-color-title: #2C405A;
+$uni-font-size-title:20px;
+$uni-color-subtitle: #555555;
+$uni-font-size-subtitle:26px;
+$uni-color-paragraph: #3F536E;
+$uni-font-size-paragraph:15px;
+
+/* ======== OWL 打印机设计系统 ======== */
+
+// 品牌色
+$app-primary: #2c4f4e;
+$app-primary-light: #4a8280;
+$app-primary-dark: #1a3534;
+$app-accent: #f0a04b;
+$app-accent-light: #f5c27a;
+$app-danger: #d9534f;
+$app-success: #5cb85c;
+$app-info: #5bc0de;
+
+// 背景色
+$app-bg: #f4f5f7;
+$app-bg-card: #ffffff;
+$app-bg-input: #f9f9f9;
+
+// 文字色
+$app-text: #1a1a2e;
+$app-text-secondary: #6c757d;
+$app-text-muted: #adb5bd;
+$app-text-inverse: #ffffff;
+
+// 边框
+$app-border: #dee2e6;
+$app-border-light: #e9ecef;
+
+// 圆角
+$app-radius-sm: 8rpx;
+$app-radius-md: 12rpx;
+$app-radius-lg: 16rpx;
+$app-radius-xl: 24rpx;
+$app-radius-round: 50%;
+
+// 阴影
+$app-shadow-sm: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+$app-shadow-md: 0 2rpx 12rpx rgba(0, 0, 0, 0.08);
+$app-shadow-lg: 0 4rpx 20rpx rgba(0, 0, 0, 0.12);
+
+// 字体
+$app-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+$app-font-xs: 22rpx;
+$app-font-sm: 26rpx;
+$app-font-base: 28rpx;
+$app-font-md: 30rpx;
+$app-font-lg: 32rpx;
+$app-font-xl: 36rpx;
+$app-font-xxl: 44rpx;
+
+// 间距
+$app-space-xs: 8rpx;
+$app-space-sm: 16rpx;
+$app-space-md: 24rpx;
+$app-space-lg: 32rpx;
+$app-space-xl: 48rpx;
+$app-space-xxl: 64rpx;
+
+// 状态颜色
+$app-status-connected: #5cb85c;
+$app-status-connecting: #f0a04b;
+$app-status-disconnected: #adb5bd;
+$app-status-error: #d9534f;
+
+// 信号强度
+$app-rssi-excellent: #5cb85c;
+$app-rssi-good: #8bc34a;
+$app-rssi-fair: #f0a04b;
+$app-rssi-poor: #d9534f;

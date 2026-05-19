@@ -1,0 +1,25 @@
+{
+	"pages": [
+		{ "path": "pages/scan/index", "style": { "navigationBarTitleText": "设备管理" } },
+		{ "path": "pages/print/index", "style": { "navigationBarTitleText": "编辑打印" } },
+		{ "path": "pages/history/index", "style": { "navigationBarTitleText": "打印历史" } }
+	],
+	"globalStyle": {
+		"navigationBarTextStyle": "white",
+		"navigationBarTitleText": "OWL蓝牙打印机",
+		"navigationBarBackgroundColor": "#2c4f4e",
+		"backgroundColor": "#f4f5f7"
+	},
+	"tabBar": {
+		"color": "#8a8a8a",
+		"selectedColor": "#2c4f4e",
+		"backgroundColor": "#ffffff",
+		"borderStyle": "black",
+		"list": [
+			{ "pagePath": "pages/scan/index", "text": "设备", "iconPath": "static/icons/scan.png", "selectedIconPath": "static/icons/scan-active.png" },
+			{ "pagePath": "pages/print/index", "text": "打印", "iconPath": "static/icons/print.png", "selectedIconPath": "static/icons/print-active.png" },
+			{ "pagePath": "pages/history/index", "text": "历史", "iconPath": "static/icons/history.png", "selectedIconPath": "static/icons/history-active.png" }
+		]
+	},
+	"uniIdRouter": {}
+}
