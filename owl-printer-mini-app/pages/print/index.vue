@@ -8,76 +8,17 @@
     <view class="conn-dot"></view><text>{{ deviceStore.deviceStatusText() }}</text>
   </view>
 
-  <!-- Canvas -->
-  <view class="canvas-card">
-    <canvas canvas-id="main-canvas" id="main-canvas"
-      class="main-canvas" :style="{ width: '384px', height: canvasHeight + 'px' }"
-      @touchstart.prevent="onTouchStart" @touchmove.prevent="onTouchMove" @touchend="onTouchEnd"
-      @tap="onCanvasTap" />
-    <view v-if="selectedElement" class="sel-info">
-      <text>已选中: {{ elementLabel(selectedElement) }}</text>
-    </view>
-    <view v-if="editor.elements.length === 0" class="empty-hint">
-      <text>点击下方工具栏添加图片、文字或贴纸</text>
-    </view>
-  </view>
-
-  <!-- Text input bar (shown when adding text) -->
-  <view v-if="showTextInput" class="card text-input-bar">
-    <input class="ti-field" v-model="textInputVal" placeholder="输入文字后点确定添加到画布" @confirm="confirmAddText" />
-    <view class="ti-actions">
-      <button class="btn-secondary sm-btn" @tap="confirmAddText">确定</button>
-      <button class="sm-btn cancel-btn" @tap="showTextInput = false">取消</button>
-    </view>
-  </view>
-
-  <!-- Toolbar: add elements -->
-  <view class="toolbar">
-    <view class="tbtn" @tap="openImagePicker"><text class="tbicon">🖼️</text><text>图片</text></view>
-    <view class="tbtn" @tap="showTextInput = true"><text class="tbicon">📝</text><text>文字</text></view>
-    <view class="tbtn" @tap="showAiPrompt = true"><text class="tbicon">🤖</text><text>AI绘图</text></view>
-    <view class="tbtn" :class="{ active: drawingMode }" @tap="toggleDrawMode"><text class="tbicon">✏️</text><text>画笔</text></view>
-    <view class="tbtn" @tap="showStickers = !showStickers"><text class="tbicon">🎨</text><text>贴纸</text></view>
-    <view class="tbtn" :class="{ disabled: !selectedElement }" @tap="editor.removeSelected()"><text class="tbicon">🗑️</text><text>删除</text></view>
-  </view>
-
-  <!-- Toolbar: resize selected element -->
-  <view v-if="selectedElement" class="toolbar resize-bar">
-    <text class="resize-label">大小</text>
-    <view class="tbtn sm" @tap="resizeSel(-10, -10)"><text>-</text></view>
-    <text class="resize-size">{{ Math.round(selectedElement.w) }}×{{ Math.round(selectedElement.h) }}</text>
-    <view class="tbtn sm" @tap="resizeSel(10, 10)"><text>+</text></view>
-    <view v-if="selectedElement.type === 'image'" class="tbtn sm" @tap="fillCanvas"><text>填满</text></view>
-  </view>
-
-  <!-- Sticker picker -->
-  <view v-if="showStickers" class="sticker-popup card">
-    <view class="sticker-tabs">
-      <view v-for="cat in stickerCategories" :key="cat.name"
-        class="sticker-tab" :class="{ active: stickerCat === cat.name }"
-        @tap="stickerCat = cat.name">{{ cat.name }}</view>
-    </view>
-    <view class="sticker-grid">
-      <view v-for="item in currentStickers" :key="item.id"
-        class="sticker-item" @tap="addStickerItem(item)">
-        <text class="sticker-emoji">{{ item.emoji || item.label }}</text>
-        <text class="sticker-desc">{{ item.desc }}</text>
-      </view>
-    </view>
-    <button class="btn-secondary" style="width:100%;height:56rpx;" @tap="showStickers = false">关闭贴纸库</button>
-  </view>
-
-  <!-- AI Image Generation Modal -->
-  <view v-if="showAiPrompt" class="ai-overlay" @tap="closeAiModal">
+  <!-- AI Image Generation overlay (edit mode only) - canvas hidden behind it -->
+  <view v-if="showAiPrompt && !previewMode" class="ai-overlay" @tap="closeAiModal">
     <view class="ai-modal card" @tap.stop>
       <view class="ai-header">
         <text class="ai-title">🤖 AI 图片生成</text>
         <text v-if="!aiGenerating" class="ai-close" @tap="closeAiModal">✕</text>
       </view>
       <view class="ai-input-row">
-        <textarea class="ai-textarea" v-model="aiPromptText"
-          placeholder="描述你想要生成的图片，可使用键盘🎤语音输入"
-          :maxlength="500" :disabled="aiGenerating" auto-height />
+        <input class="ai-textarea" v-model="aiPromptText"
+          placeholder="描述你想要生成的图片"
+          :maxlength="500" :disabled="aiGenerating" />
       </view>
       <text class="ai-count">{{ aiPromptText.length }}/500</text>
 
@@ -105,6 +46,76 @@
     </view>
   </view>
 
+  <!-- Canvas (hidden when AI modal is open — native canvas layer blocks overlays) -->
+  <view v-show="!showAiPrompt" class="canvas-card">
+    <canvas canvas-id="main-canvas" id="main-canvas"
+      class="main-canvas" :style="{ width: '384px', height: canvasHeight + 'px' }"
+      @touchstart.prevent="onTouchStart" @touchmove.prevent="onTouchMove" @touchend="onTouchEnd"
+      @tap="onCanvasTap" />
+    <view v-if="selectedElement" class="sel-info">
+      <text>已选中: {{ elementLabel(selectedElement) }}</text>
+    </view>
+    <view v-if="editor.elements.length === 0" class="empty-hint">
+      <text>点击下方工具栏添加图片、文字或贴纸</text>
+    </view>
+  </view>
+
+  <!-- Text input bar (shown when adding text, hidden in preview) -->
+  <view v-if="showTextInput && !previewMode" class="card text-input-bar">
+    <input class="ti-field" v-model="textInputVal" placeholder="输入文字后点确定添加到画布" @confirm="confirmAddText" />
+    <view class="ti-actions">
+      <button class="btn-secondary sm-btn" @tap="confirmAddText">确定</button>
+      <button class="sm-btn cancel-btn" @tap="showTextInput = false">取消</button>
+    </view>
+  </view>
+
+  <!-- Toolbar: add elements (edit mode only) -->
+  <view v-if="!previewMode" class="toolbar">
+    <view class="tbtn" @tap="openImagePicker"><text class="tbicon">🖼️</text><text>图片</text></view>
+    <view class="tbtn" @tap="showTextInput = true"><text class="tbicon">📝</text><text>文字</text></view>
+    <view class="tbtn" @tap="showAiPrompt = true"><text class="tbicon">🤖</text><text>AI绘图</text></view>
+    <view class="tbtn" :class="{ active: drawingMode }" @tap="toggleDrawMode"><text class="tbicon">✏️</text><text>画笔</text></view>
+    <view class="tbtn" @tap="showStickers = !showStickers"><text class="tbicon">🎨</text><text>贴纸</text></view>
+    <view class="tbtn" :class="{ disabled: !selectedElement }" @tap="editor.removeSelected()"><text class="tbicon">🗑️</text><text>删除</text></view>
+  </view>
+
+  <!-- Toolbar: resize selected element (edit mode only) -->
+  <view v-if="selectedElement && !previewMode" class="toolbar resize-bar">
+    <text class="resize-label">大小</text>
+    <view class="tbtn sm" @tap="resizeSel(-10, -10)"><text>-</text></view>
+    <text class="resize-size">{{ Math.round(selectedElement.w) }}×{{ Math.round(selectedElement.h) }}</text>
+    <view class="tbtn sm" @tap="resizeSel(10, 10)"><text>+</text></view>
+    <view v-if="selectedElement.type === 'image'" class="tbtn sm" @tap="fillCanvas"><text>填满</text></view>
+  </view>
+
+  <!-- Sticker picker (edit mode only) -->
+  <view v-if="showStickers && !previewMode" class="sticker-popup card">
+    <view class="sticker-tabs">
+      <view v-for="cat in stickerCategories" :key="cat.name"
+        class="sticker-tab" :class="{ active: stickerCat === cat.name }"
+        @tap="stickerCat = cat.name">{{ cat.name }}</view>
+    </view>
+    <view class="sticker-grid">
+      <view v-for="item in currentStickers" :key="item.id"
+        class="sticker-item" @tap="addStickerItem(item)">
+        <text class="sticker-emoji">{{ item.emoji || item.label }}</text>
+        <text class="sticker-desc">{{ item.desc }}</text>
+      </view>
+    </view>
+    <button class="btn-secondary" style="width:100%;height:56rpx;" @tap="showStickers = false">关闭贴纸库</button>
+  </view>
+
+  <!-- Canvas height (always visible) -->
+  <view class="card canvas-height-card">
+    <view class="ch-row">
+      <text class="ch-label">画布高度</text>
+      <text class="ch-val">{{ canvasHeight }}</text>
+      <slider class="ch-slider" :value="canvasHeight" :min="200" :max="600" :step="50"
+        activeColor="#2c4f4e" backgroundColor="#dee2e6" block-size="16"
+        @change="onHeightChange" />
+    </view>
+  </view>
+
   <!-- Preview & settings -->
   <view class="card">
     <view class="preview-bar">
@@ -112,16 +123,6 @@
       <view class="toggle-option" :class="{ active: previewMode }" @tap="switchToPreview">打印效果</view>
     </view>
     <view v-if="previewMode" class="settings">
-      <!-- Quality presets -->
-      <view class="quality-row">
-        <text class="quality-label">画质预设</text>
-        <view class="quality-btns">
-          <view v-for="p in qualityPresets" :key="p.id"
-            class="quality-btn" :class="{ active: quality === p.id }"
-            @tap="setQuality(p.id)">{{ p.label }}</view>
-        </view>
-      </view>
-
       <!-- Dither threshold -->
       <view class="dither-row">
         <text class="dither-label">黑度阈值 {{ ditherThreshold }}</text>
@@ -130,12 +131,14 @@
           @change="onDitherChange" />
       </view>
 
-      <!-- Canvas height selector -->
-      <view class="dither-row">
-        <text class="dither-label">画布高度 {{ canvasHeight }}</text>
-        <slider class="dither-slider" :value="canvasHeight" :min="200" :max="600" :step="50"
-          activeColor="#2c4f4e" backgroundColor="#dee2e6" block-size="18"
-          @change="onHeightChange" />
+      <!-- Darkness presets -->
+      <view class="quality-row">
+        <text class="quality-label">黑度预设</text>
+        <view class="quality-btns">
+          <view v-for="p in qualityPresets" :key="p.id"
+            class="quality-btn" :class="{ active: quality === p.id }"
+            @tap="setQuality(p.id)">{{ p.label }}</view>
+        </view>
       </view>
 
       <PrintControls :darkness="printStore.state.darkness" :contrast="printStore.state.contrast"
@@ -287,10 +290,10 @@ export default {
     const sharpenStrength = ref(5)
     const qualityPresets = [
       { id: 'standard', label: '标准', threshold: 120, sharpen: 5 },
-      { id: 'dense', label: '密集', threshold: 100, sharpen: 5 },
-      { id: 'dark', label: '加深', threshold: 110, sharpen: 5 },
+      { id: 'medium', label: '适中', threshold: 110, sharpen: 5 },
+      { id: 'dark', label: '浓郁', threshold: 100, sharpen: 5 },
+      { id: 'contrast', label: '强对比', threshold: 115, sharpen: 7 },
       { id: 'sharp', label: '锐利', threshold: 120, sharpen: 9 },
-      { id: 'contrast', label: '高对比', threshold: 115, sharpen: 7 },
     ]
 
     function setQuality(id) {
@@ -446,22 +449,21 @@ export default {
     }
 
     function getCanvasPt(e) {
-      if (!canvasRect) return null
+      if (!canvasRect || !canvasRect.width) return null
       const t = e.touches[0] || e.changedTouches[0]
       if (!t) return null
-      // Canvas is 384×384 → 1:1 mapping, no scale needed
+      const scaleX = CW / canvasRect.width
+      const scaleY = canvasHeight.value / (canvasRect.height || canvasHeight.value)
       return {
-        x: Math.max(0, Math.min(CW, t.clientX - canvasRect.left)),
-        y: Math.max(0, Math.min(canvasHeight.value, t.clientY - canvasRect.top))
+        x: Math.max(0, Math.min(CW, (t.clientX - canvasRect.left) * scaleX)),
+        y: Math.max(0, Math.min(canvasHeight.value, (t.clientY - canvasRect.top) * scaleY))
       }
     }
 
     async function onTouchStart(e) {
-      if (previewMode.value) return  // Touch disabled in preview mode
-      if (!canvasRect) await getCanvasRect()
-      if (!canvasRect) return
-
-      if (drawingMode.value) {
+      if (drawingMode.value && !previewMode.value) {
+        await getCanvasRect()
+        if (!canvasRect) return
         const pt = getCanvasPt(e)
         if (pt) {
           currentStroke = [pt]
@@ -470,18 +472,27 @@ export default {
         return
       }
 
+      await getCanvasRect()
+      if (!canvasRect) return
+
+      if (previewMode.value) {
+        // In preview mode, allow drag to reposition elements then re-render
+        const t = e.touches[0] || e.changedTouches[0]
+        if (!t) return
+        editor.onTouchStart(t.clientX, t.clientY, canvasRect, canvasHeight.value)
+        return
+      }
+
       const t = e.touches[0] || e.changedTouches[0]
       if (!t) return
-      editor.onTouchStart(t.clientX, t.clientY, canvasRect)
+      editor.onTouchStart(t.clientX, t.clientY, canvasRect, canvasHeight.value)
       renderMainCanvas()
     }
 
     async function onTouchMove(e) {
-      if (previewMode.value) return
-      if (!canvasRect) await getCanvasRect()
-      if (!canvasRect) return
-
-      if (drawingMode.value) {
+      if (drawingMode.value && !previewMode.value) {
+        await getCanvasRect()
+        if (!canvasRect) return
         const pt = getCanvasPt(e)
         if (pt && currentStroke.length > 0) {
           currentStroke.push(pt)
@@ -490,22 +501,39 @@ export default {
         return
       }
 
+      if (!canvasRect) return
+
       const t = e.touches[0] || e.changedTouches[0]
       if (!t) return
-      editor.onTouchMove(t.clientX, t.clientY, canvasRect)
+      editor.onTouchMove(t.clientX, t.clientY, canvasRect, canvasHeight.value)
+
+      if (previewMode.value) {
+        // Show element position instantly during drag (no dithering)
+        renderMainCanvas()
+        return
+      }
+
       renderMainCanvas()
     }
 
     function onTouchEnd() {
-      if (previewMode.value) return
-      if (drawingMode.value) {
+      if (drawingMode.value && !previewMode.value) {
         if (currentStroke.length > 0) {
           allStrokes.push([...currentStroke])
           currentStroke = []
         }
         return
       }
+
       editor.onTouchEnd()
+
+      if (previewMode.value) {
+        // Show final element position, then re-render preview
+        renderMainCanvas()
+        scheduleRegen()
+        return
+      }
+
       renderMainCanvas()
     }
 
@@ -604,8 +632,20 @@ export default {
     function resizeSel(dw, dh) {
       const sel = editor.getSelected()
       if (!sel) return
+      const oldW = sel.w, oldH = sel.h
       sel.w = Math.max(30, Math.min(384, sel.w + dw))
       sel.h = Math.max(30, Math.min(384, sel.h + dh))
+      // Scale sketch paths to match new size
+      if (sel.type === 'sketch' && sel.paths && oldW > 0 && oldH > 0) {
+        const sx = sel.w / oldW
+        const sy = sel.h / oldH
+        for (const stroke of sel.paths) {
+          for (const pt of stroke) {
+            pt.x *= sx
+            pt.y *= sy
+          }
+        }
+      }
       renderMainCanvas()
     }
 
@@ -638,6 +678,11 @@ export default {
     // ======= PREVIEW =======
     async function switchToPreview() {
       if (editor.elements.length === 0) return
+      // Close any open popups
+      showStickers.value = false
+      showTextInput.value = false
+      showAiPrompt.value = false
+      if (drawingMode.value) toggleDrawMode()
       uni.showLoading({ title: '渲染中...' })
       try {
         const bitmap = await renderToBitmap()
@@ -788,7 +833,11 @@ export default {
     }
     function onHeightChange(e) {
       canvasHeight.value = e.detail.value
-      if (previewMode.value) scheduleRegen()
+      if (previewMode.value) {
+        scheduleRegen()
+      } else {
+        nextTick(renderMainCanvas)
+      }
     }
     function scheduleRegen() {
       if (settingsTimer) clearTimeout(settingsTimer)
@@ -861,6 +910,13 @@ export default {
 .sticker-emoji { font-size:40rpx; }
 .sticker-desc { font-size:18rpx;color:$app-text-muted;margin-top:2rpx; }
 
+/* Canvas height card */
+.canvas-height-card { padding: $app-space-sm $app-space-md; }
+.ch-row { display:flex; align-items:center; gap: 16rpx; }
+.ch-label { font-size: $app-font-sm; color: $app-text-secondary; flex-shrink: 0; }
+.ch-val { font-size: $app-font-sm; font-weight: 600; color: $app-primary; min-width: 48rpx; text-align: center; }
+.ch-slider { flex: 1; }
+
 .preview-bar { display:flex;background:$app-bg;border-radius:$app-radius-sm;padding:4rpx;margin-bottom:$app-space-sm; }
 .toggle-option { flex:1;text-align:center;padding:12rpx 0;font-size:$app-font-sm;color:$app-text-secondary;border-radius:$app-radius-sm - 2rpx;&.active{background:$app-bg-card;color:$app-primary;font-weight:600;box-shadow:$app-shadow-sm;} }
 .quality-row { display:flex;align-items:center;margin-bottom:$app-space-md; }
@@ -876,15 +932,16 @@ export default {
 .error-card { display:flex;flex-direction:column;align-items:center;padding:$app-space-lg; }
 .error-text { font-size:$app-font-base;color:$app-danger;text-align:center;margin-bottom:$app-space-md; }
 
-/* AI modal */
+/* AI modal overlay */
 .ai-overlay {
   position: fixed; top: 0; left: 0; right: 0; bottom: 0;
   background: rgba(0,0,0,0.5); z-index: 50;
-  display: flex; align-items: flex-end; justify-content: center;
+  display: flex; align-items: center; justify-content: center;
+  padding: $app-space-md;
 }
 .ai-modal {
-  width: 100%; max-height: 75vh; overflow-y: auto;
-  border-radius: $app-radius-lg $app-radius-lg 0 0;
+  width: 100%; max-height: 70vh; overflow-y: auto;
+  border-radius: $app-radius-lg;
   padding: $app-space-lg;
 }
 .ai-header {
@@ -894,7 +951,7 @@ export default {
 .ai-title { font-size: $app-font-lg; font-weight: 600; color: $app-text; }
 .ai-close { font-size: 36rpx; color: $app-text-muted; padding: 8rpx; }
 .ai-textarea {
-  width: 100%; min-height: 100rpx; max-height: 200rpx;
+  width: 100%; height: 80rpx;
   font-size: $app-font-base; padding: $app-space-sm;
   background: $app-bg; border-radius: $app-radius-sm;
   border: 1rpx solid $app-border;

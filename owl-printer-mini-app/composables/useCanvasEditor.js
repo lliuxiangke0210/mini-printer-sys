@@ -199,17 +199,18 @@ export function useCanvasEditor() {
     return null
   }
 
-  function toCanvasCoords(clientX, clientY, canvasRect) {
-    if (!canvasRect || !canvasRect.width) return { x: CANVAS_W / 2, y: CANVAS_H / 2 }
-    const scale = CANVAS_W / canvasRect.width
+  function toCanvasCoords(clientX, clientY, canvasRect, canvasHeight = CANVAS_H) {
+    if (!canvasRect || !canvasRect.width) return { x: CANVAS_W / 2, y: canvasHeight / 2 }
+    const scaleX = CANVAS_W / canvasRect.width
+    const scaleY = canvasHeight / (canvasRect.height || canvasHeight)
     return {
-      x: Math.max(0, Math.min(CANVAS_W, (clientX - canvasRect.left) * scale)),
-      y: Math.max(0, Math.min(CANVAS_H, (clientY - canvasRect.top) * scale))
+      x: Math.max(0, Math.min(CANVAS_W, (clientX - canvasRect.left) * scaleX)),
+      y: Math.max(0, Math.min(canvasHeight, (clientY - canvasRect.top) * scaleY))
     }
   }
 
-  function onTouchStart(clientX, clientY, canvasRect) {
-    const pt = toCanvasCoords(clientX, clientY, canvasRect)
+  function onTouchStart(clientX, clientY, canvasRect, canvasHeight) {
+    const pt = toCanvasCoords(clientX, clientY, canvasRect, canvasHeight)
 
     // First check: is there a selected element with a handle hit?
     const sel = getSelected()
@@ -219,6 +220,12 @@ export function useCanvasEditor() {
         dragMode = 'resize'
         resizeCorner = corner
         dragStart = { x: pt.x, y: pt.y, elX: sel.x, elY: sel.y, w: sel.w, h: sel.h }
+        // Snapshot original paths for sketch elements (avoid cumulative scaling)
+        if (sel.type === 'sketch' && sel.paths) {
+          dragStart.origPaths = sel.paths.map(stroke =>
+            stroke.map(pt => ({ x: pt.x, y: pt.y }))
+          )
+        }
         return
       }
     }
@@ -236,36 +243,45 @@ export function useCanvasEditor() {
     }
   }
 
-  function onTouchMove(clientX, clientY, canvasRect) {
+  function onTouchMove(clientX, clientY, canvasRect, canvasHeight = CANVAS_H) {
     if (dragMode === 'resize' && dragStart) {
-      const pt = toCanvasCoords(clientX, clientY, canvasRect)
+      const pt = toCanvasCoords(clientX, clientY, canvasRect, canvasHeight)
       const el = getSelected()
       if (!el) return
       const dx = pt.x - dragStart.x
       const dy = pt.y - dragStart.y
+      const maxH = canvasHeight
 
       if (resizeCorner === 'br') {
         el.w = Math.max(20, Math.min(CANVAS_W, dragStart.w + dx * 2))
-        el.h = Math.max(20, Math.min(CANVAS_H, dragStart.h + dy * 2))
+        el.h = Math.max(20, Math.min(maxH, dragStart.h + dy * 2))
       } else if (resizeCorner === 'tr') {
         el.w = Math.max(20, Math.min(CANVAS_W, dragStart.w + dx * 2))
-        el.h = Math.max(20, Math.min(CANVAS_H, dragStart.h - dy * 2))
+        el.h = Math.max(20, Math.min(maxH, dragStart.h - dy * 2))
         el.y = dragStart.elY + dy
       } else if (resizeCorner === 'bl') {
         el.w = Math.max(20, Math.min(CANVAS_W, dragStart.w - dx * 2))
-        el.h = Math.max(20, Math.min(CANVAS_H, dragStart.h + dy * 2))
+        el.h = Math.max(20, Math.min(maxH, dragStart.h + dy * 2))
         el.x = dragStart.elX + dx
       } else if (resizeCorner === 'tl') {
         el.w = Math.max(20, Math.min(CANVAS_W, dragStart.w - dx * 2))
-        el.h = Math.max(20, Math.min(CANVAS_H, dragStart.h - dy * 2))
+        el.h = Math.max(20, Math.min(maxH, dragStart.h - dy * 2))
         el.x = dragStart.elX + dx
         el.y = dragStart.elY + dy
+      }
+      // Scale sketch paths from original snapshot (not cumulatively)
+      if (el.type === 'sketch' && dragStart.origPaths && dragStart.w > 0 && dragStart.h > 0) {
+        const sx = el.w / dragStart.w
+        const sy = el.h / dragStart.h
+        el.paths = dragStart.origPaths.map(stroke =>
+          stroke.map(pt => ({ x: pt.x * sx, y: pt.y * sy }))
+        )
       }
       return
     }
 
     if (dragMode === 'move') {
-      const pt = toCanvasCoords(clientX, clientY, canvasRect)
+      const pt = toCanvasCoords(clientX, clientY, canvasRect, canvasHeight)
       const el = elements.find(e => e.id === selectedId.value)
       if (!el || !dragStart) return
       el.x = dragStart.elX + (pt.x - dragStart.x)
