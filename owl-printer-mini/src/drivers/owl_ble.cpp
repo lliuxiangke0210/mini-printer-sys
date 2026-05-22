@@ -14,6 +14,7 @@
 #define OWL_BLE_STATUS_REPORT_UUID "4e3eedb2-83bf-45d7-8707-769d6348411c"
 
 static int ble_connected = 0;
+static BLECharacteristic *status_report_char = nullptr;
 
 /**
  * 解析BLE收到的数据包.
@@ -41,7 +42,7 @@ static int ble_parse_packet(uint8_t *raw, size_t len, OwlPacket **packet) {
       case PKT_TYPE_END:
         return p->type;
       default:
-        *packet == nullptr;
+        *packet = nullptr;
         return PKT_TYPE_UNKNOWN;
     }
   }
@@ -123,8 +124,16 @@ class OwlCharacterCallback : public BLECharacteristicCallbacks {
   }
 };
 
+void ble_notify_status(float temp, float volt, int lack) {
+  if (status_report_char == nullptr) return;
+  float status[3] = {temp, volt, (float)lack};
+  status_report_char->setValue((uint8_t *)status, sizeof(status));
+  status_report_char->notify();
+}
+
 void ble_init() {
   BLEDevice::init(OWL_BLE_NAME);
+  BLEDevice::setMTU(512);
 
   // 创建server和service
   BLEServer *server = BLEDevice::createServer();
@@ -139,6 +148,7 @@ void ble_init() {
       OWL_BLE_STATUS_REPORT_UUID,
       BLECharacteristic::PROPERTY_NOTIFY | BLECharacteristic::PROPERTY_READ);
   status_report->addDescriptor(new BLE2902());
+  status_report_char = status_report;
 
   OwlCharacterCallback *cb = new OwlCharacterCallback();
   packet_input->setCallbacks(cb);

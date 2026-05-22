@@ -28,7 +28,7 @@ export const PER_LINE_TIME_MS = 30     // ~29.6ms per line (SPI + motor + heater
 export const TOTAL_PRINT_TIME_MS = PRINT_HEIGHT * PER_LINE_TIME_MS // ~11.5s
 
 // BLE settings
-export const BLE_MTU_TARGET = 52       // Minimum MTU needed for DATA packets
+export const BLE_MTU_TARGET = 55       // 52 bytes data + 3 bytes ATT header
 export const BLE_CONNECT_TIMEOUT = 3000
 export const BLE_SCAN_TIMEOUT = 60000  // 60 seconds
 export const BLE_WRITE_MAX_RETRIES = 3

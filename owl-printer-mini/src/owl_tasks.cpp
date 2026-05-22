@@ -1,6 +1,7 @@
 #include <Arduino.h>
 
 #include "drivers/owl_adc.h"
+#include "drivers/owl_ble.h"
 #include "drivers/owl_gpio.h"
 #include "owl_printer.h"
 
@@ -20,6 +21,10 @@ void task_check_status(void *arg) {
     float volt = adc_read_volt();
     int lack = gpio_read_lack_paper();
     printer_set_status(temp, volt, lack);
+
+    if (ble_get_connected()) {
+      ble_notify_status(temp, volt, lack);
+    }
 
     Serial.printf("[INFO]: temp=%.2f, volt=%.2f, lack_paper=%d\n", temp, volt,
                   lack);

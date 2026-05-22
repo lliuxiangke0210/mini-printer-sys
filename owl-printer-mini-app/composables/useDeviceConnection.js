@@ -69,7 +69,7 @@ export function useDeviceConnection() {
 
       // Negotiate MTU for larger packet support
       // #ifdef MP-WEIXIN
-      const mtu = await negotiateMTU(deviceId, 52)
+      const mtu = await negotiateMTU(deviceId)
       if (mtu < 52) {
         console.warn(`[BLE] MTU ${mtu} < 52, large packet writes may be fragmented`)
       }

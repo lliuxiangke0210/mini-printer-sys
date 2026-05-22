@@ -103,7 +103,7 @@ export function usePrintPipeline() {
     try {
       // Step 1: Negotiate MTU (critical fix for original bug)
       // #ifdef MP-WEIXIN
-      const mtu = await negotiateMTU(deviceId, 52)
+      const mtu = await negotiateMTU(deviceId)
       if (mtu < 52) {
         console.warn(`[Print] MTU=${mtu} < 52 required. Print may have issues.`)
         uni.showToast({

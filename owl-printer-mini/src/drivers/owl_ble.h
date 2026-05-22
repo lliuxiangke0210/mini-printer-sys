@@ -27,6 +27,7 @@ union OwlPacket {
 
 void ble_init();
 void ble_report_status();
+void ble_notify_status(float temp, float volt, int lack);
 int ble_get_connected();
 
 #endif
